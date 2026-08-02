@@ -112,6 +112,49 @@ body {
   transform: translateX(20px);
 }
 
+.skin-select-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.skin-select-wrap .label {
+  font-size: 10px;
+}
+
+.skin-select {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  color: var(--kbd-text);
+  font-size: 11px;
+  font-family: inherit;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+
+/* ---- Skins (aplican encima del tema claro/oscuro) ---- */
+[data-skin="neon"] {
+  --board-bg: #000000;
+  --board-border: #00f3ff;
+  --grid-line: #001414;
+  --board-shadow: rgba(0, 243, 255, 0.45);
+}
+
+[data-skin="pastel"] {
+  --board-bg: #fdf6f2;
+  --board-border: #e6d2e6;
+  --grid-line: #f2e6f2;
+  --board-shadow: rgba(200, 170, 200, 0.3);
+}
+
+[data-skin="pixel"] {
+  --grid-line: #3a3a46;
+}
+
 .game-container {
   display: flex;
   gap: 20px;
