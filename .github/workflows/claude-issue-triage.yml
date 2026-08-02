@@ -44,12 +44,14 @@ jobs:
 
             2. Post exactly one diagnostic comment on the issue with:
                  gh issue comment ${{ github.event.issue.number }} --body "<comment>"
-               The comment should be a concise general diagnosis to help the team plan the fix later:
-                 - Likely root cause / nature of the problem
-                 - Affected file(s) or area of the codebase (reference specific files/functions
-                   from this repo, e.g. game.js pieces you inspected)
-                 - Suggested approach or next steps for implementing a solution (still just a
-                   recommendation, not actual code changes)
+               The comment must be written in Spanish and formatted as GitHub-flavored Markdown
+               (headings, bold text, and bullet lists as appropriate so it renders cleanly on
+               GitHub). It should be a concise general diagnosis to help the team plan the fix later:
+                 - Causa raíz probable / naturaleza del problema
+                 - Archivo(s) o área del código afectada (referencia archivos/funciones concretas
+                   de este repo, p. ej. partes de game.js que hayas inspeccionado)
+                 - Enfoque o próximos pasos sugeridos para implementar una solución (sigue siendo
+                   solo una recomendación, no cambios de código reales)
                If the issue is edited and you already left a diagnostic comment before, post an
                updated comment reflecting the new content rather than assuming no prior analysis
                exists.
