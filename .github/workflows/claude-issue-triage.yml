@@ -1,0 +1,57 @@
+name: Claude Issue Triage
+
+on:
+  issues:
+    types: [opened, edited]
+
+jobs:
+  triage:
+    if: github.event.issue.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Issue Triage
+        id: claude-triage
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+          additional_permissions: |
+            issues: write
+
+          prompt: |
+            Analyze issue #${{ github.event.issue.number }} in this repository (title and body from
+            the GitHub event) together with the relevant project code and CLAUDE.md context.
+
+            Do two things, and nothing else — do not write code, do not open a pull request, do not
+            push commits:
+
+            1. Label the issue with the most fitting label(s) chosen ONLY from the repository's
+               existing labels (run `gh label list` to see them; do not create new labels). Apply
+               them with:
+                 gh issue edit ${{ github.event.issue.number }} --add-label "<label>"
+               If the issue already has labels that no longer fit, you may remove them with
+               `gh issue edit ${{ github.event.issue.number }} --remove-label "<label>"`.
+
+            2. Post exactly one diagnostic comment on the issue with:
+                 gh issue comment ${{ github.event.issue.number }} --body "<comment>"
+               The comment should be a concise general diagnosis to help the team plan the fix later:
+                 - Likely root cause / nature of the problem
+                 - Affected file(s) or area of the codebase (reference specific files/functions
+                   from this repo, e.g. game.js pieces you inspected)
+                 - Suggested approach or next steps for implementing a solution (still just a
+                   recommendation, not actual code changes)
+               If the issue is edited and you already left a diagnostic comment before, post an
+               updated comment reflecting the new content rather than assuming no prior analysis
+               exists.
+
+          claude_args: '--allowed-tools "Bash(gh label list:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh issue view:*)"'
