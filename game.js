@@ -16,6 +16,41 @@ const COLORS = [
   '#90a4ae', // N - tuerca (gris metálico)
 ];
 
+const NEON_COLORS = [
+  null,
+  '#00f3ff', // I - cyan neon
+  '#faff00', // O - yellow neon
+  '#ff00ff', // T - magenta neon
+  '#00ff66', // S - green neon
+  '#ff0055', // Z - pink/red neon
+  '#3399ff', // J - blue neon
+  '#ff9500', // L - orange neon
+  '#c0c0ff', // N - lilac neon
+];
+
+const PASTEL_COLORS = [
+  null,
+  '#a8e6f0', // I - pastel cyan
+  '#fff3b0', // O - pastel yellow
+  '#e0b8e8', // T - pastel purple
+  '#c1e8c1', // S - pastel green
+  '#f5b8b8', // Z - pastel red
+  '#bcdcff', // J - pastel blue
+  '#ffd9ad', // L - pastel orange
+  '#d0d6da', // N - pastel gray
+];
+
+// Pixel art reuses the retro palette; its distinctive look comes from the
+// dithered overlay pattern drawn in drawBlock(), not from different colors.
+const SKIN_PALETTES = {
+  retro: COLORS,
+  neon: NEON_COLORS,
+  pastel: PASTEL_COLORS,
+  pixel: COLORS,
+};
+
+const VALID_SKINS = ['retro', 'neon', 'pastel', 'pixel'];
+
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -42,9 +77,11 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggleBtn = document.getElementById('theme-toggle-btn');
+const skinSelect = document.getElementById('skin-select');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let gridColor = '#22222e';
+let currentSkin = 'retro';
 
 function readGridColor() {
   gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid-line').trim() || '#22222e';
@@ -66,6 +103,23 @@ themeToggleBtn.addEventListener('click', () => {
   const activeTheme = document.documentElement.getAttribute('data-theme');
   applyTheme(activeTheme === 'light' ? 'dark' : 'light');
 });
+
+function applySkin(skin) {
+  currentSkin = VALID_SKINS.includes(skin) ? skin : 'retro';
+  document.documentElement.setAttribute('data-skin', currentSkin);
+  localStorage.setItem('tetris-skin', currentSkin);
+  if (skinSelect) skinSelect.value = currentSkin;
+  readGridColor();
+}
+
+function initSkin() {
+  const saved = localStorage.getItem('tetris-skin');
+  applySkin(VALID_SKINS.includes(saved) ? saved : 'retro');
+}
+
+if (skinSelect) {
+  skinSelect.addEventListener('change', () => applySkin(skinSelect.value));
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -181,16 +235,81 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
+// Traces a rounded-rect path (manual arcTo implementation so it works even
+// in canvases without native context.roundRect support).
+function traceRoundedRect(context, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  context.beginPath();
+  context.moveTo(x + rad, y);
+  context.lineTo(x + w - rad, y);
+  context.arcTo(x + w, y, x + w, y + rad, rad);
+  context.lineTo(x + w, y + h - rad);
+  context.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+  context.lineTo(x + rad, y + h);
+  context.arcTo(x, y + h, x, y + h - rad, rad);
+  context.lineTo(x, y + rad);
+  context.arcTo(x, y, x + rad, y, rad);
+  context.closePath();
+}
+
+// Draws a small dithered dot pattern over a block to simulate pixel-art
+// texture without loading any external image assets.
+function drawPixelPattern(context, x, y, size) {
+  const step = size / 3;
+  context.fillStyle = 'rgba(0,0,0,0.22)';
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      if ((i + j) % 2 === 0) {
+        context.fillRect(x + i * step, y + j * step, step, step);
+      }
+    }
+  }
+  context.strokeStyle = 'rgba(0,0,0,0.35)';
+  context.lineWidth = 1;
+  context.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
+}
+
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  const skin = currentSkin;
+  const palette = SKIN_PALETTES[skin] || COLORS;
+  const color = palette[colorIndex];
+  const px = x * size + 1;
+  const py = y * size + 1;
+  const w = size - 2;
+
+  context.save();
   context.globalAlpha = alpha ?? 1;
+
+  if (skin === 'neon') {
+    context.shadowBlur = 10;
+    context.shadowColor = color;
+  }
+
   context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  if (skin === 'pastel') {
+    traceRoundedRect(context, px, py, w, w, 6);
+    context.fill();
+  } else {
+    context.fillRect(px, py, w, w);
+  }
+
   // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  if (skin !== 'neon') {
+    context.fillStyle = 'rgba(255,255,255,0.12)';
+    if (skin === 'pastel') {
+      traceRoundedRect(context, px, py, w, 4, 2);
+      context.fill();
+    } else {
+      context.fillRect(px, py, w, 4);
+    }
+  }
+
+  if (skin === 'pixel') {
+    drawPixelPattern(context, px, py, w);
+  }
+
+  context.restore();
 }
 
 function drawGrid() {
@@ -330,4 +449,5 @@ document.addEventListener('keydown', e => {
 restartBtn.addEventListener('click', init);
 
 initTheme();
+initSkin();
 init();
